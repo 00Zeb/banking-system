@@ -17,12 +17,12 @@ public class UserManager {
         registerUser("admin", "admin123");
         registerUser("john", "pass123");
     }
-    
+
     // Constructor with dependency injection for repository
     public UserManager(UserRepository repository) {
         this.users = new HashMap<>();
         this.repository = repository;
-        
+
         // Load users from repository if available
         if (repository != null) {
             repository.getAllUsers().forEach(user -> {
@@ -30,6 +30,12 @@ public class UserManager {
                 user.getAccount().setOwner(user); // Set the account owner reference
                 users.put(user.getUsername(), user);
             });
+
+            // If repository was empty, create default users and save them
+            if (users.isEmpty()) {
+                registerUser("admin", "admin123");
+                registerUser("john", "pass123");
+            }
         } else {
             // Add default users if no repository
             registerUser("admin", "admin123");
@@ -41,16 +47,16 @@ public class UserManager {
         if (users.containsKey(username)) {
             return false;
         }
-        
+
         User newUser = new User(username, password);
         newUser.setUserManager(this); // Set the user manager reference
         users.put(username, newUser);
-        
+
         // Save to repository if available
         if (repository != null) {
             repository.saveUser(newUser);
         }
-        
+
         return true;
     }
 
@@ -61,22 +67,22 @@ public class UserManager {
         }
         return null;
     }
-    
+
     public boolean deleteUser(String username) {
         if (!users.containsKey(username)) {
             return false;
         }
-        
+
         users.remove(username);
-        
+
         // Delete from repository if available
         if (repository != null) {
             repository.deleteUser(username);
         }
-        
+
         return true;
     }
-    
+
     /**
      * Updates a user in the repository.
      * This is called after transactions to ensure they are persisted.
@@ -86,7 +92,7 @@ public class UserManager {
             repository.updateUser(user);
         }
     }
-    
+
     /**
      * Saves all users to the repository.
      * This can be called when the application exits.
