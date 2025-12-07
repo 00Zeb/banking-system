@@ -9,7 +9,7 @@ let currentUser = null;
 let currentCredentials = null;
 
 // Initialize the application
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     // Update API URL display
     const apiUrlElement = document.getElementById('apiUrl');
     if (apiUrlElement) {
@@ -67,9 +67,9 @@ function showMessage(message, type = 'info') {
     const messageDiv = document.createElement('div');
     messageDiv.className = `message ${type}`;
     messageDiv.textContent = message;
-    
+
     messagesContainer.appendChild(messageDiv);
-    
+
     // Auto-remove after 5 seconds
     setTimeout(() => {
         if (messageDiv.parentNode) {
@@ -83,21 +83,22 @@ async function makeApiCall(endpoint, method = 'GET', data = null) {
     try {
         const options = {
             method: method,
+            credentials: 'include', // Important for session cookies
             headers: {
                 'Content-Type': 'application/json',
             }
         };
-        
+
         if (data) {
             options.body = JSON.stringify(data);
         }
-        
+
         const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
-        
+
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}: ${response.statusText}`);
         }
-        
+
         // Check if response has content
         const contentType = response.headers.get('content-type');
         if (contentType && contentType.includes('application/json')) {
@@ -115,12 +116,12 @@ async function makeApiCall(endpoint, method = 'GET', data = null) {
 async function register() {
     const username = document.getElementById('username').value.trim();
     const password = document.getElementById('password').value;
-    
+
     if (!username || !password) {
         showMessage('Please enter both username and password', 'error');
         return;
     }
-    
+
     try {
         await makeApiCall('/register', 'POST', { username, password });
         showMessage('Registration successful! You can now login.', 'success');
@@ -133,22 +134,22 @@ async function register() {
 async function login() {
     const username = document.getElementById('username').value.trim();
     const password = document.getElementById('password').value;
-    
+
     if (!username || !password) {
         showMessage('Please enter both username and password', 'error');
         return;
     }
-    
+
     try {
         const response = await makeApiCall('/login', 'POST', { username, password });
-        
+
         if (response) {
             currentUser = response.username;
             currentCredentials = { username, password };
-            
+
             document.getElementById('currentUser').textContent = currentUser;
             document.getElementById('currentBalance').textContent = response.balance.toFixed(2);
-            
+
             showBankingSection();
             showMessage(`Welcome back, ${currentUser}!`, 'success');
             clearLoginForm();
@@ -173,24 +174,24 @@ function clearLoginForm() {
 // Banking Operations
 async function deposit() {
     const amount = parseFloat(document.getElementById('depositAmount').value);
-    
+
     if (!amount || amount <= 0) {
         showMessage('Please enter a valid amount', 'error');
         return;
     }
-    
+
     if (!currentCredentials) {
         showMessage('Please login first', 'error');
         return;
     }
-    
+
     try {
         const response = await makeApiCall('/deposit', 'POST', {
             username: currentCredentials.username,
             password: currentCredentials.password,
             amount: amount
         });
-        
+
         if (response) {
             document.getElementById('currentBalance').textContent = response.newBalance.toFixed(2);
             showMessage(`Successfully deposited $${amount.toFixed(2)}`, 'success');
@@ -203,24 +204,24 @@ async function deposit() {
 
 async function withdraw() {
     const amount = parseFloat(document.getElementById('withdrawAmount').value);
-    
+
     if (!amount || amount <= 0) {
         showMessage('Please enter a valid amount', 'error');
         return;
     }
-    
+
     if (!currentCredentials) {
         showMessage('Please login first', 'error');
         return;
     }
-    
+
     try {
         const response = await makeApiCall('/withdraw', 'POST', {
             username: currentCredentials.username,
             password: currentCredentials.password,
             amount: amount
         });
-        
+
         if (response) {
             document.getElementById('currentBalance').textContent = response.newBalance.toFixed(2);
             showMessage(`Successfully withdrew $${amount.toFixed(2)}`, 'success');
@@ -238,10 +239,7 @@ async function getBalance() {
     }
 
     try {
-        const response = await makeApiCall('/balance', 'POST', {
-            username: currentCredentials.username,
-            password: currentCredentials.password
-        });
+        const response = await makeApiCall('/balance', 'GET');
 
         if (response) {
             document.getElementById('currentBalance').textContent = response.balance.toFixed(2);
@@ -259,10 +257,7 @@ async function getTransactions() {
     }
 
     try {
-        const response = await makeApiCall('/transactions', 'POST', {
-            username: currentCredentials.username,
-            password: currentCredentials.password
-        });
+        const response = await makeApiCall('/transactions', 'GET');
 
         if (response && Array.isArray(response)) {
             displayTransactions(response);
@@ -324,7 +319,7 @@ function clearForm(formId) {
 }
 
 // Keyboard shortcuts
-document.addEventListener('keydown', function(event) {
+document.addEventListener('keydown', function (event) {
     // Enter key in login form
     if (event.key === 'Enter') {
         const activeElement = document.activeElement;
